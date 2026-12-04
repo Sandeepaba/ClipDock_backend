@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: clipdock-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: CLIENT_URL
+        sync: false
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MAX_CONCURRENT_DOWNLOADS
+        value: "3"
