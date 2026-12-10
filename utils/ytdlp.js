@@ -10,10 +10,14 @@ const BIN = () => process.env.YTDLP_PATH || "yt-dlp";
 export const QUALITIES = [2160, 1440, 1080, 720, 480, 360, 240];
 
 export async function getInfo(url) {
-  const { stdout } = await run(BIN(), ["-J", "--no-playlist", "--no-warnings", url], {
-    maxBuffer: 50 * 1024 * 1024,
-    timeout: 60_000,
-  });
+  const { stdout } = await run(
+    BIN(),
+    ["-J", "--no-playlist", "--no-warnings", "--js-runtimes", "deno", url],
+    {
+      maxBuffer: 50 * 1024 * 1024,
+      timeout: 60_000,
+    }
+  );
   const d = JSON.parse(stdout);
   const heights = (d.formats || [])
     .filter((f) => f.vcodec && f.vcodec !== "none" && f.height)
@@ -36,6 +40,8 @@ export async function downloadToFile(url, { type, quality }) {
   const args = [
     "--no-playlist",
     "--no-warnings",
+    "--js-runtimes",
+    "deno",
     "--restrict-filenames",
     "-o",
     template,
