@@ -12,6 +12,11 @@ router.use(optionalAuth);
 let active = 0;
 const MAX = Number(process.env.MAX_CONCURRENT_DOWNLOADS || 3);
 
+function logYtDlpFailure(operation, error) {
+  const detail = error?.stderr?.trim() || error?.message || String(error);
+  console.error(`[yt-dlp] ${operation} failed: ${detail}`);
+}
+
 // 1) Video details
 router.post("/info", async (req, res) => {
   const { url } = req.body || {};
@@ -20,9 +25,10 @@ router.post("/info", async (req, res) => {
   try {
     const info = await getInfo(url);
     res.json({ ...info, platform });
-  } catch {
+  } catch (error) {
+    logYtDlpFailure("video info", error);
     res.status(422).json({
-      error: "Couldn't read this video. It may be private, removed, or the link is wrong.",
+      error: "Couldn't read this video. It may be private, removed, or blocked from the deployed server. Check the API logs for details.",
     });
   }
 });
@@ -38,8 +44,11 @@ router.get("/download", async (req, res) => {
   let file;
   try {
     file = await downloadToFile(url, { type, quality });
-  } catch {
-    return res.status(422).json({ error: "Download failed. Try a different quality or link." });
+  } catch (error) {
+    logYtDlpFailure("video download", error);
+    return res.status(422).json({
+      error: "Download failed. The video may be unavailable or blocked from the deployed server. Check the API logs for details.",
+    });
   } finally {
     active--;
   }
